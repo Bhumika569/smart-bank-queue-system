@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Bank Queue & Customer Service Management System</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- ===================================================================
+         1. AUTHENTICATION / LOGIN SCREEN
+         =================================================================== -->
+    <section id="loginScreen" class="login-screen">
+        <div class="login-shell">
+            <div class="login-brand-panel">
+                <div class="login-emblem" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 21h18"></path>
+                        <path d="M3 10h18"></path>
+                        <path d="M5 6l7-3 7 3"></path>
+                        <path d="M4 10v11"></path>
+                        <path d="M20 10v11"></path>
+                        <path d="M8 14v3"></path>
+                        <path d="M12 14v3"></path>
+                        <path d="M16 14v3"></path>
+                    </svg>
+                </div>
+                <span class="gold-pill">NATIONAL TRUST BANK &middot; BRANCH PORTAL</span>
+                <h1>Smart Bank Queue &amp; Customer Service System</h1>
+                <p>Enterprise branch queue orchestration powered by FIFO &amp; Circular Queue DSA principles, role-based counter dispatch, and real-time analytics.</p>
+
+                <ul class="login-highlights">
+                    <li>11 Dedicated Banking Service Queues</li>
+                    <li>Live Counter Allocation &amp; Token Dispatch</li>
+                    <li>Persistent SQLite Records &amp; CSV Analytics</li>
+                    <li>Original C Circular Queue Engine (<code>queue.c</code>)</li>
+                </ul>
+            </div>
+
+            <div class="login-form-panel">
+                <div class="login-header">
+                    <h2>Portal Sign In</h2>
+                    <p>Choose your role or enter your branch credentials.</p>
+                </div>
+
+                <div class="role-tabs" role="tablist" aria-label="Login Role">
+                    <button type="button" class="role-tab active" data-role="admin">Administrator</button>
+                    <button type="button" class="role-tab" data-role="staff">Bank Staff</button>
+                </div>
+
+                <form id="loginForm" class="stack-sm" novalidate>
+                    <div class="field">
+                        <label for="loginUsername">Username</label>
+                        <input id="loginUsername" type="text" class="input" placeholder="Enter username" autocomplete="username" required>
+                    </div>
+
+                    <div class="field">
+                        <label for="loginPassword">Password</label>
+                        <div class="password-wrap">
+                            <input id="loginPassword" type="password" class="input" placeholder="Enter password" autocomplete="current-password" required>
+                            <button id="togglePasswordBtn" type="button" class="eye-btn" aria-label="Show password" title="Show or hide password">
+                                <svg id="eyeIconOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                    <circle cx="12" cy="12" r="3"></circle>
+                                </svg>
+                                <svg id="eyeIconClosed" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <p id="loginError" class="form-error hidden" role="alert"></p>
+
+                    <button id="loginSubmitBtn" type="submit" class="btn btn-primary btn-block">
+                        <span>Sign In to Banking Portal</span>
+                    </button>
+                </form>
+
+                <div class="demo-creds">
+                    <div class="demo-creds-title">Seminar Demo Credentials</div>
+                    <div class="demo-creds-grid">
+                        <button type="button" class="demo-fill-btn" data-user="admin" data-pass="Admin@Bank2026" data-role="admin">
+                            <strong>Admin:</strong> <code>admin</code> / <code>Admin@Bank2026</code>
+                        </button>
+                        <button type="button" class="demo-fill-btn" data-user="staff1" data-pass="Staff@Bank2026" data-role="staff">
+                            <strong>Staff:</strong> <code>staff1</code> / <code>Staff@Bank2026</code>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================
+         2. MAIN AUTHENTICATED BANKING APPLICATION SHELL
+         =================================================================== -->
+    <div id="appShell" class="app-shell hidden">
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebarBackdrop" class="sidebar-backdrop hidden"></div>
+
+        <!-- Sidebar Navigation (All 13 Required Options) -->
+        <aside id="sidebar" class="sidebar" aria-label="Main Navigation">
+            <div class="sidebar-brand">
+                <div class="sidebar-logo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 21h18"></path>
+                        <path d="M3 10h18"></path>
+                        <path d="M5 6l7-3 7 3"></path>
+                        <path d="M4 10v11"></path>
+                        <path d="M20 10v11"></path>
+                        <path d="M12 14v3"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="sidebar-title">National Trust</div>
+                    <div class="sidebar-sub">Smart Queue Suite</div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <button type="button" class="nav-item active" data-view="dashboard">
+                    <span class="nav-icon">&#9635;</span><span>Dashboard</span>
+                </button>
+                <button type="button" class="nav-item" data-view="new-customer">
+                    <span class="nav-icon">&#43;</span><span>New Customer</span>
+                </button>
+                <button type="button" class="nav-item" data-view="generate-token">
+                    <span class="nav-icon">&#9783;</span><span>Generate Token</span>
+                </button>
+                <button type="button" class="nav-item" data-view="waiting-queue">
+                    <span class="nav-icon">&#9776;</span><span>Waiting Queue</span>
+                </button>
+                <button type="button" class="nav-item" data-view="counters">
+                    <span class="nav-icon">&#9874;</span><span>Counter Management</span>
+                </button>
+                <button type="button" class="nav-item" data-view="history">
+                    <span class="nav-icon">&#9719;</span><span>Customer History</span>
+                </button>
+                <button type="button" class="nav-item" data-view="appointments">
+                    <span class="nav-icon">&#9781;</span><span>Appointments</span>
+                </button>
+                <button type="button" class="nav-item" data-view="reports">
+                    <span class="nav-icon">&#9636;</span><span>Reports and Analytics</span>
+                </button>
+                <button type="button" class="nav-item" data-view="feedback">
+                    <span class="nav-icon">&#9733;</span><span>Feedback</span>
+                </button>
+                <button type="button" class="nav-item" data-view="staff">
+                    <span class="nav-icon">&#9823;</span><span>Staff Management</span>
+                </button>
+                <button type="button" class="nav-item" data-view="about">
+                    <span class="nav-icon">&#9432;</span><span>About Us</span>
+                </button>
+                <button type="button" class="nav-item" data-view="settings">
+                    <span class="nav-icon">&#9881;</span><span>Settings</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button id="logoutBtn" type="button" class="nav-item nav-logout">
+                    <span class="nav-icon">&#10140;</span><span>Logout</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="main-area">
+            <!-- Top Header Bar -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button id="mobileMenuBtn" type="button" class="icon-btn mobile-only" aria-label="Open navigation menu">&#9776;</button>
+                    <div>
+                        <h1 id="pageTitle" class="page-title">Dashboard</h1>
+                        <p id="pageSubtitle" class="page-subtitle">Real-time branch queue &amp; service overview</p>
+                    </div>
+                </div>
+                <div class="topbar-right">
+                    <a href="/display.html" target="_blank" rel="noopener" class="btn btn-sm btn-gold" title="Open Full-Screen Bank TV Display">
+                        <span>Live TV Display &#8599;</span>
+                    </a>
+                    <div class="notif-wrap">
+                        <button id="notifBellBtn" type="button" class="icon-btn notif-bell" aria-label="Customer Notifications" title="Customer Notifications">
+                            <span>&#128276;</span>
+                            <span id="notifBadge" class="notif-badge hidden">0</span>
+                        </button>
+                        <div id="notifDropdown" class="notif-dropdown hidden" role="region" aria-label="Customer Notifications">
+                            <div class="notif-head">
+                                <strong>Customer Notifications</strong>
+                                <button id="notifMarkReadBtn" type="button" class="btn btn-sm btn-outline">Mark Read</button>
+                            </div>
+                            <div id="notifList" class="notif-list"></div>
+                        </div>
+                    </div>
+                    <span class="sample-pill" title="Initial seeded records are clearly marked as Sample">Demo &amp; Live SQLite</span>
+                    <div class="user-pill">
+                        <div id="userAvatar" class="user-avatar">A</div>
+                        <div class="user-meta">
+                            <span id="userFullName" class="user-name">User</span>
+                            <span id="userRoleBadge" class="user-role">Role</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dynamic Views Container -->
+            <main class="view-container">
+
+                <!-- VIEW 1: DASHBOARD -->
+                <section id="view-dashboard" class="view active">
+                    <div class="kpi-grid">
+                        <article class="kpi-card kpi-navy">
+                            <span class="kpi-label">Total Customers Today</span>
+                            <strong id="kpiToday" class="kpi-value">0</strong>
+                            <span class="kpi-foot">Registered today</span>
+                        </article>
+                        <article class="kpi-card">
+                            <span class="kpi-label">Customers Waiting</span>
+                            <strong id="kpiWaiting" class="kpi-value">0</strong>
+                            <span class="kpi-foot">Active FIFO queue</span>
+                        </article>
+                        <article class="kpi-card">
+                            <span class="kpi-label">Currently Being Served</span>
+                            <strong id="kpiServing" class="kpi-value">0</strong>
+                            <span class="kpi-foot">Called / In Service</span>
+                        </article>
+                        <article class="kpi-card">
+                            <span class="kpi-label">Completed Customers</span>
+                            <strong id="kpiCompleted" class="kpi-value">0</strong>
+                            <span class="kpi-foot">All-time served</span>
+                        </article>
+                        <article class="kpi-card">
+                            <span class="kpi-label">Available Counters</span>
+                            <strong id="kpiAvailCounters" class="kpi-value">0</strong>
+                            <span class="kpi-foot">Ready for dispatch</span>
+                        </article>
+                        <article class="kpi-card kpi-gold-accent">
+                            <span class="kpi-label">Average Waiting Time</span>
+                            <strong id="kpiAvgWait" class="kpi-value">0m</strong>
+                            <span class="kpi-foot">Across served tokens</span>
+                        </article>
+                    </div>
+
+                    <div class="grid-2">
+                        <article class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h3>Service-Wise Customer Volume</h3>
+                                    <p class="muted">Breakdown across all 11 banking services</p>
+                                </div>
+                            </div>
+                            <div id="dashServiceChart" class="bar-chart"></div>
+                        </article>
+
+                        <article class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h3>Recent Customer Activity</h3>
+                                    <p class="muted">Latest registrations &amp; service updates</p>
+                                </div>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Token</th>
+                                            <th>Customer</th>
+                                            <th>Service</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="dashRecentBody"></tbody>
+                                </table>
+                            </div>
+                        </article>
+                    </div>
+
+                    <!-- Admin Highlights: Appointments & Feedback -->
+                    <div id="adminDashboardRow" class="grid-2">
+                        <article class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h3>Upcoming Appointments</h3>
+                                    <p class="muted">Scheduled branch visits</p>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline" data-jump="appointments">View All</button>
+                            </div>
+                            <div id="dashAppointmentsList" class="mini-list"></div>
+                        </article>
+
+                        <article class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h3>Recent Customer Feedback</h3>
+                                    <p class="muted">Post-service ratings &amp; comments</p>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline" data-jump="feedback">View All</button>
+                            </div>
+                            <div id="dashFeedbackList" class="mini-list"></div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- VIEW 2: NEW CUSTOMER REGISTRATION -->
+                <section id="view-new-customer" class="view">
+                    <div class="grid-sidebar">
+                        <article class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h3>Customer Registration</h3>
+                                    <p class="muted">Register a walk-in customer and issue a FIFO queue token.</p>
+                                </div>
+                            </div>
+
+                            <form id="newCustomerForm" class="stack-md" novalidate>
+                                <div class="grid-2-tight">
+                                    <div class="field">
+                                        <label for="ncName">Customer Name *</label>
+                                        <input id="ncName" type="text" class="input" placeholder="e.g., Priya Sharma" maxlength="50" required>
+                                    </div>
+                                    <div class="field">
+                                        <label for="ncMobile">Mobile Number (Optional)</label>
+                                        <input id="ncMobile" type="tel" class="input" placeholder="e.g., 98765-43210" maxlength="20">
+                                    </div>
+                                </div>
+
+                                <div class="field">
+                                    <label>Registration Date &amp; Time</label>
+                                    <input id="ncDateTime" type="text" class="input input-readonly" readonly>
+                                </div>
+
+                                <div class="field">
+                                    <label>Select Banking Service *</label>
+                                    <input id="ncServiceCode" type="hidden" required>
+                                    <div id="ncServiceGrid" class="service-card-grid"></div>
+                                </div>
+
+                                <p id="ncError" class="form-error hidden" role="alert"></p>
+
+                                <button id="ncSubmitBtn" type="submit" class="btn btn-primary btn-lg">
+                                    <span>Generate Token &amp; Add to Queue</span>
+                                </button>
+                            </form>
+                        </article>
+
+                        <article class="card token-preview-card">
+                            <div class="card-head">
+                                <div>
+                                    <h3>Issued Token Slip</h3>
+                                    <p class="muted">Automatically generated upon registration</p>
+                                </div>
+                            </div>
+                            <div id="ncTokenSlip" class="token-slip token-slip-empty">
+                                <div class="slip-bank">NATIONAL TRUST BANK</div>
+                                <div id="ncSlipNumber" class="slip-token">---</div>
+                                <div id="ncSlipName" class="slip-name">No token issued yet</div>
+                                <div id="ncSlipService" class="slip-service">Select a banking service &amp; submit</div>
+                                <div id="ncSlipMeta" class="slip-meta">FIFO Queue &middot; Ready</div>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- VIEW 3: GENERATE TOKEN (EXPRESS KIOSK) -->
+                <section id="view-generate-token" class="view">
+                    <div class="card">
+                        <div class="card-head">
+                            <div>
+                                <h3>Express Token Kiosk</h3>
+                                <p class="muted">Fast self-service token generation by banking service category.</p>
+                            </div>
+                        </div>
+                        <form id="kioskForm" class="kiosk-bar">
+                            <input id="kioskName" type="text" class="input" placeholder="Enter Customer Full Name *" maxlength="50" required>
+                            <select id="kioskService" class="input"></select>
+                            <button type="submit" class="btn btn-gold">Generate Token</button>
+                        </form>
+                        <div id="kioskServiceCards" class="service-card-grid mt-md"></div>
+                    </div>
+                </section>
+
+                <!-- VIEW 4: WAITING QUEUE (SMART QUEUE MANAGEMENT & VOICE CALLING) -->
+                <section id="view-waiting-queue" class="view">
+                    <div class="queue-top-bar">
+                        <div class="spotlight-card">
+                            <span class="gold-pill-sm">NEXT CUSTOMER (FIFO PEEK)</span>
+                            <div id="wqPeekToken" class="spotlight-token">Queue Empty</div>
+                            <div id="wqPeekMeta" class="spotlight-meta">No customers waiting</div>
+                            <div class="mt-sm" style="border-top:1px solid rgba(255,255,255,0.14); padding-top:10px;">
+                                <span class="muted" style="color:#cbd5e1;">Active Called / Selected Token:</span>
+                                <div id="wqActiveTokenLabel" style="font-weight:800; color:#eab847; font-size:1rem;">None selected</div>
+                            </div>
+                        </div>
+                        <div class="queue-actions-card">
+                            <div class="queue-filters">
+                                <input id="wqSearch" type="search" class="input" placeholder="Search by token (e.g. CD-107) or name...">
+                                <select id="wqServiceFilter" class="input"></select>
+                                <select id="wqStatusFilter" class="input">
+                                    <option value="ALL">Active Queue (Waiting / Called / In Service / Skipped)</option>
+                                    <option value="Waiting">Waiting Only</option>
+                                    <option value="Called">Called Only</option>
+                                    <option value="In Service">In Service Only</option>
+                                    <option value="Skipped">Skipped Only</option>
+                                </select>
+                            </div>
+
+                            <!-- Staff Calling Controls -->
+                            <div class="calling-controls-bar">
+                                <div class="calling-counter-pick">
+                                    <label for="wqCounterSelect" class="muted" style="font-weight:600;">Counter:</label>
+                                    <select id="wqCounterSelect" class="input"></select>
+                                </div>
+                                <div class="btn-group">
+                                    <button id="wqCallNextBtn" type="button" class="btn btn-primary">Call Next</button>
+                                    <button id="wqRecallBtn" type="button" class="btn btn-gold">Recall Token</button>
+                                    <button id="wqSkipBtn" type="button" class="btn btn-danger-soft">Skip Token</button>
+                                    <button id="wqStartBtn" type="button" class="btn btn-outline">Start Service</button>
+                                    <button id="wqCompleteBtn" type="button" class="btn btn-success">Complete Service</button>
+                                </div>
+                            </div>
+
+                            <!-- Voice Announcement & Volume Controls -->
+                            <div class="voice-controls-bar">
+                                <button id="voiceMuteBtn" type="button" class="btn btn-sm btn-outline">Voice: ON</button>
+                                <select id="voiceSelect" class="input voice-select" aria-label="Announcement Voice"></select>
+                                <label class="volume-wrap">
+                                    <span class="muted">Vol</span>
+                                    <input id="voiceVolume" type="range" min="0" max="1" step="0.1" value="1">
+                                </label>
+                                <button id="testVoiceBtn" type="button" class="btn btn-sm btn-outline">Test Voice</button>
+                                <a href="/display.html" target="_blank" rel="noopener" class="btn btn-sm btn-outline">TV Display &#8599;</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <article class="card mt-md">
+                        <div class="card-head">
+                            <div>
+                                <h3>Queue Roster</h3>
+                                <p class="muted">Manage Waiting, Called, In Service, Skipped, and Completed statuses.</p>
+                            </div>
+                            <span id="wqCountBadge" class="badge badge-navy">0 Active</span>
+                        </div>
+                        <div id="wqEmptyState" class="empty-box hidden">
+                            <h4>The selected queue is empty</h4>
+                            <p>No customers match the current filter. Register a new customer to issue a token.</p>
+                        </div>
+                        <div class="table-wrap">
+                            <table class="data-table" id="wqTable">
+                                <thead>
+                                    <tr>
+                                        <th>Token</th>
+                                        <th>Customer</th>
+                                        <th>Service</th>
+                                        <th>Status</th>
+                                        <th>Counter</th>
+                                        <th>Registered</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="wqTableBody"></tbody>
+                            </table>
+                        </div>
+                    </article>
+
+                    <!-- Original C Circular Queue Verification Panel -->
+                    <article class="card mt-md">
+                        <div class="card-head">
+                            <div>
+                                <h3>Original C Circular Queue Engine (<code>queue.c</code> &rarr; <code>queue.exe</code>)</h3>
+                                <p class="muted">Run a real subprocess check against your compiled C binary without modifying <code>queue.c</code>.</p>
+                            </div>
+                            <button id="runCEngineBtn" type="button" class="btn btn-sm btn-outline">Run <code>queue.exe</code> Check</button>
+                        </div>
+                        <pre id="cEngineOutput" class="console-box">Click "Run queue.exe Check" to execute the compiled C Circular Queue binary and view its live stdout.</pre>
+                    </article>
+                </section>
+
+                <!-- VIEW 5: COUNTER MANAGEMENT -->
+                <section id="view-counters" class="view">
+                    <div class="section-toolbar">
+                        <div>
+                            <h3>Service Counters</h3>
+                            <p class="muted">Dispatch FIFO customers to matching counters and monitor live desk status.</p>
+                        </div>
+                        <button id="addCounterBtn" type="button" class="btn btn-primary admin-only hidden">+ Add Counter</button>
+                    </div>
+
+                    <div id="countersGrid" class="counters-grid"></div>
+
+                    <!-- Admin Add / Configure Counter Panel -->
+                    <article id="counterConfigPanel" class="card mt-md hidden">
+                        <div class="card-head">
+                            <div>
+                                <h3 id="counterConfigTitle">Configure Counter</h3>
+                                <p class="muted">Assign staff and banking services handled by this counter.</p>
+                            </div>
+                            <button id="closeCounterConfigBtn" type="button" class="btn btn-sm btn-outline">Close</button>
+                        </div>
+                        <form id="counterConfigForm" class="stack-md">
+                            <input id="cfgCounterId" type="hidden">
+                            <div class="grid-3">
+                                <div class="field">
+                                    <label for="cfgCounterName">Counter Name</label>
+                                    <input id="cfgCounterName" type="text" class="input" required>
+                                </div>
+                                <div class="field">
+                                    <label for="cfgCounterStaff">Assigned Staff</label>
+                                    <select id="cfgCounterStaff" class="input"></select>
+                                </div>
+                                <div class="field">
+                                    <label for="cfgCounterStatus">Status</label>
+                                    <select id="cfgCounterStatus" class="input">
+                                        <option value="Available">Available</option>
+                                        <option value="Busy">Busy</option>
+                                        <option value="Offline">Offline</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="field">
+                                <label>Banking Services Handled</label>
+                                <div id="cfgServicesCheckboxes" class="checkbox-grid"></div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Save Counter Configuration</button>
+                        </form>
+                    </article>
+                </section>
+
+                <!-- VIEW 6: CUSTOMER HISTORY -->
+                <section id="view-history" class="view">
+                    <article class="card">
+                        <div class="card-head">
+                            <div>
+                                <h3>Customer Service History</h3>
+                                <p class="muted">Complete audit trail of all tokens, counters, and completion timestamps.</p>
+                            </div>
+                        </div>
+                        <div class="filter-bar">
+                            <input id="histSearch" type="search" class="input" placeholder="Search token or customer name...">
+                            <select id="histServiceFilter" class="input"></select>
+                            <select id="histStatusFilter" class="input">
+                                <option value="ALL">All Statuses</option>
+                                <option value="Waiting">Waiting</option>
+                                <option value="Called">Called</option>
+                                <option value="In Service">In Service</option>
+                                <option value="Skipped">Skipped</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                        </div>
+                        <div class="table-wrap mt-md">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Token #</th>
+                                        <th>Customer Name</th>
+                                        <th>Service Requested</th>
+                                        <th>Assigned Counter</th>
+                                        <th>Registration Time</th>
+                                        <th>Completion Time</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="histTableBody"></tbody>
+                            </table>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- VIEW 7: APPOINTMENTS -->
+                <section id="view-appointments" class="view">
+                    <div class="grid-sidebar">
+                        <article class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h3>Book Branch Appointment</h3>
+                                    <p class="muted">Reserve a time slot for priority banking services.</p>
+                                </div>
+                            </div>
+                            <form id="apptForm" class="stack-md">
+                                <div class="field">
+                                    <label for="apptName">Customer Name *</label>
+                                    <input id="apptName" type="text" class="input" placeholder="Full name" required>
+                                </div>
+                                <div class="field">
+                                    <label for="apptMobile">Mobile Number (Optional)</label>
+                                    <input id="apptMobile" type="tel" class="input" placeholder="e.g., 98765-43210">
+                                </div>
+                                <div class="field">
+                                    <label for="apptService">Banking Service *</label>
+                                    <select id="apptService" class="input"></select>
+                                </div>
+                                <div class="grid-2-tight">
+                                    <div class="field">
+                                        <label for="apptDate">Preferred Date *</label>
+                                        <input id="apptDate" type="date" class="input" required>
+                                    </div>
+                                    <div class="field">
+                                        <label for="apptSlot">Available Time Slot *</label>
+                                        <select id="apptSlot" class="input">
+                                            <option value="09:30 AM - 10:00 AM">09:30 AM - 10:00 AM</option>
+                                            <option value="10:30 AM - 11:00 AM">10:30 AM - 11:00 AM</option>
+                                            <option value="11:00 AM - 11:30 AM">11:00 AM - 11:30 AM</option>
+                                            <option value="12:00 PM - 12:30 PM">12:00 PM - 12:30 PM</option>
+                                            <option value="02:00 PM - 02:30 PM">02:00 PM - 02:30 PM</option>
+                                            <option value="03:30 PM - 04:00 PM">03:30 PM - 04:00 PM</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-block">Book Appointment</button>
+                            </form>
+                        </article>
+
+                        <article class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h3>Scheduled Appointments</h3>
+                                    <p class="muted">Check in arriving customers directly into the live FIFO queue.</p>
+                                </div>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Customer</th>
+                                            <th>Service</th>
+                                            <th>Date &amp; Slot</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="apptTableBody"></tbody>
+                                </table>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- VIEW 8: REPORTS & ANALYTICS -->
+                <section id="view-reports" class="view">
+                    <div class="section-toolbar">
+                        <div>
+                            <h3>Reports &amp; Analytics</h3>
+                            <p class="muted">Daily, weekly, and monthly service throughput and counter performance.</p>
+                        </div>
+                        <div class="btn-group">
+                            <a href="/api/reports/export" class="btn btn-primary">Export CSV Report</a>
+                            <button id="printReportBtn" type="button" class="btn btn-outline">Print Report</button>
+                        </div>
+                    </div>
+
+                    <div class="kpi-grid mt-md">
+                        <article class="kpi-card kpi-navy">
+                            <span class="kpi-label">Daily Customers</span>
+                            <strong id="repDaily" class="kpi-value">0</strong>
+                        </article>
+                        <article class="kpi-card">
+                            <span class="kpi-label">Weekly Customers (7d)</span>
+                            <strong id="repWeekly" class="kpi-value">0</strong>
+                        </article>
+                        <article class="kpi-card">
+                            <span class="kpi-label">Monthly Customers (30d)</span>
+                            <strong id="repMonthly" class="kpi-value">0</strong>
+                        </article>
+                        <article class="kpi-card">
+                            <span class="kpi-label">Average Wait Time</span>
+                            <strong id="repAvgWait" class="kpi-value">0m</strong>
+                        </article>
+                        <article class="kpi-card">
+                            <span class="kpi-label">Completed Services</span>
+                            <strong id="repCompleted" class="kpi-value">0</strong>
+                        </article>
+                        <article class="kpi-card kpi-gold-accent">
+                            <span class="kpi-label">Pending Services</span>
+                            <strong id="repPending" class="kpi-value">0</strong>
+                        </article>
+                    </div>
+
+                    <div class="grid-2 mt-md">
+                        <article class="card">
+                            <h3>Most Requested Banking Services</h3>
+                            <div id="repServicesChart" class="bar-chart mt-sm"></div>
+                        </article>
+
+                        <article class="card">
+                            <h3>Completed vs Pending Ratio</h3>
+                            <div id="repRatioBox" class="ratio-box mt-sm"></div>
+                        </article>
+                    </div>
+
+                    <article class="card mt-md">
+                        <h3>Counter Performance</h3>
+                        <div class="table-wrap mt-sm">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Counter</th>
+                                        <th>Staff</th>
+                                        <th>Status</th>
+                                        <th>Total Assigned</th>
+                                        <th>Completed</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="repCounterBody"></tbody>
+                            </table>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- VIEW 9: FEEDBACK SYSTEM -->
+                <section id="view-feedback" class="view">
+                    <div class="grid-sidebar">
+                        <article class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h3>Customer Service Feedback</h3>
+                                    <p class="muted">Rate your banking counter experience after service completion.</p>
+                                </div>
+                            </div>
+                            <form id="feedbackForm" class="stack-md">
+                                <div class="grid-2-tight">
+                                    <div class="field">
+                                        <label for="fbToken">Token Number (Optional)</label>
+                                        <input id="fbToken" type="text" class="input" placeholder="e.g., CD-101">
+                                    </div>
+                                    <div class="field">
+                                        <label for="fbName">Customer Name *</label>
+                                        <input id="fbName" type="text" class="input" placeholder="Your name" required>
+                                    </div>
+                                </div>
+                                <div class="field">
+                                    <label for="fbService">Service Used</label>
+                                    <select id="fbService" class="input"></select>
+                                </div>
+                                <div class="field">
+                                    <label>Star Rating *</label>
+                                    <div id="starPicker" class="star-picker" role="radiogroup" aria-label="Star Rating">
+                                        <button type="button" class="star-btn active" data-val="1">&#9733;</button>
+                                        <button type="button" class="star-btn active" data-val="2">&#9733;</button>
+                                        <button type="button" class="star-btn active" data-val="3">&#9733;</button>
+                                        <button type="button" class="star-btn active" data-val="4">&#9733;</button>
+                                        <button type="button" class="star-btn active" data-val="5">&#9733;</button>
+                                    </div>
+                                    <input id="fbRating" type="hidden" value="5">
+                                </div>
+                                <div class="field">
+                                    <label for="fbExperience">Service Experience *</label>
+                                    <select id="fbExperience" class="input">
+                                        <option value="Excellent">Excellent</option>
+                                        <option value="Good">Good</option>
+                                        <option value="Average">Average</option>
+                                        <option value="Needs Improvement">Needs Improvement</option>
+                                    </select>
+                                </div>
+                                <div class="field">
+                                    <label for="fbComment">Optional Feedback Message</label>
+                                    <textarea id="fbComment" class="input" rows="3" placeholder="Share your experience..."></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-block">Submit Feedback</button>
+                            </form>
+                        </article>
+
+                        <article class="card">
+                            <div class="card-head">
+                                <div>
+                                    <h3>Submitted Feedback</h3>
+                                    <p class="muted">Average Rating: <strong id="fbAvgRating">0.0</strong> / 5.0</p>
+                                </div>
+                            </div>
+                            <div id="feedbackList" class="feedback-list"></div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- VIEW 10: STAFF MANAGEMENT -->
+                <section id="view-staff" class="view">
+                    <div class="section-toolbar">
+                        <div>
+                            <h3>Staff Management</h3>
+                            <p class="muted">Manage branch tellers, counter assignments, and availability.</p>
+                        </div>
+                        <button id="toggleAddStaffBtn" type="button" class="btn btn-primary admin-only hidden">+ Add Staff Account</button>
+                    </div>
+
+                    <article id="addStaffCard" class="card mt-md hidden">
+                        <h3>Create Staff Account (Admin Only)</h3>
+                        <form id="addStaffForm" class="grid-3 mt-sm">
+                            <input id="stFullName" type="text" class="input" placeholder="Full Name *" required>
+                            <input id="stCode" type="text" class="input" placeholder="Staff ID (e.g. STF-204) *" required>
+                            <input id="stUsername" type="text" class="input" placeholder="Username *" required>
+                            <input id="stPassword" type="password" class="input" placeholder="Password (6+ chars) *" required>
+                            <select id="stRole" class="input">
+                                <option value="staff">Bank Staff</option>
+                                <option value="admin">Administrator</option>
+                            </select>
+                            <select id="stCounter" class="input"></select>
+                            <button type="submit" class="btn btn-primary">Create Account</button>
+                        </form>
+                    </article>
+
+                    <article class="card mt-md">
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Staff ID</th>
+                                        <th>Staff Name</th>
+                                        <th>Username</th>
+                                        <th>Role</th>
+                                        <th>Assigned Counter</th>
+                                        <th>Availability</th>
+                                        <th class="admin-only hidden">Admin Controls</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="staffTableBody"></tbody>
+                            </table>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- VIEW 11: ABOUT US -->
+                <section id="view-about" class="view">
+                    <article class="card about-hero">
+                        <span class="gold-pill-sm">DSA SEMINAR &amp; BANKING ARCHITECTURE</span>
+                        <h2>Smart Bank Queue Management System</h2>
+                        <p>
+                            A structured customer-service and token-orchestration platform built to eliminate branch lobby crowding,
+                            guarantee fair service order, and demonstrate the real-world power of the <strong>Queue</strong> and
+                            <strong>Circular Queue</strong> data structures.
+                        </p>
+                    </article>
+
+                    <div class="grid-2 mt-md">
+                        <article class="card">
+                            <h3>Why Banks Need Queue Management</h3>
+                            <ul class="bullet-list">
+                                <li>Eliminates physical line confusion by issuing unique service-prefixed tokens (e.g., <code>CD-107</code>).</li>
+                                <li>Routes customers to specialized counters (Cash, Loans, Cheques, New Accounts).</li>
+                                <li>Tracks waiting time, counter utilization, and customer satisfaction for branch managers.</li>
+                            </ul>
+                        </article>
+                        <article class="card">
+                            <h3>FIFO &amp; Circular Queue DSA</h3>
+                            <ul class="bullet-list">
+                                <li><strong>FIFO (First In, First Out):</strong> The earliest registered customer is always served first.</li>
+                                <li><strong>Circular Queue (<code>queue.c</code>):</strong> Uses modulo wrap-around <code>rear = (rear + 1) % MAX</code> and <code>front = (front + 1) % MAX</code> so array slots are reused in <code>O(1)</code> time without shifting elements.</li>
+                            </ul>
+                        </article>
+                    </div>
+
+                    <article class="card mt-md">
+                        <h3>Technologies Used</h3>
+                        <div class="tech-pills">
+                            <span class="tech-pill">Standard C11 (<code>queue.c</code>)</span>
+                            <span class="tech-pill">Node.js HTTP Server (<code>server.js</code>)</span>
+                            <span class="tech-pill">SQLite Persistence (<code>node:sqlite</code>)</span>
+                            <span class="tech-pill">Scrypt + HttpOnly Session Auth</span>
+                            <span class="tech-pill">HTML5 / CSS3 / Vanilla JavaScript</span>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- VIEW 12: SETTINGS -->
+                <section id="view-settings" class="view">
+                    <div class="grid-2">
+                        <article class="card">
+                            <h3>Branch &amp; System Settings</h3>
+                            <form id="settingsForm" class="stack-md mt-sm">
+                                <div class="field">
+                                    <label for="setBranchName">Branch Name</label>
+                                    <input id="setBranchName" type="text" class="input">
+                                </div>
+                                <div class="field">
+                                    <label for="setBranchCode">Branch Code</label>
+                                    <input id="setBranchCode" type="text" class="input">
+                                </div>
+                                <div class="field">
+                                    <label>Optional External Customer Alerts (Configurable)</label>
+                                    <label class="check-item">
+                                        <input id="setSmsEnabled" type="checkbox">
+                                        <span>Enable SMS Gateway Hook (Optional)</span>
+                                    </label>
+                                    <label class="check-item">
+                                        <input id="setWhatsappEnabled" type="checkbox">
+                                        <span>Enable WhatsApp Business Hook (Optional)</span>
+                                    </label>
+                                    <span class="muted">In-app notifications are active by default; SMS/WhatsApp require an external provider API key in <code>.env</code>.</span>
+                                </div>
+                                <button id="saveSettingsBtn" type="submit" class="btn btn-primary admin-only hidden">Save Settings</button>
+                                <p id="staffSettingsNote" class="muted hidden">Only Administrators can modify branch settings.</p>
+                            </form>
+                        </article>
+
+                        <article class="card">
+                            <h3>Backend &amp; C Engine Diagnostics</h3>
+                            <div id="sysDiagnostics" class="diag-list mt-sm"></div>
+                        </article>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+</body>
+</html>

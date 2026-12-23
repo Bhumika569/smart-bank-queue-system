@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Token Display | National Trust Bank</title>
+    <style>
+        :root {
+            --navy-950: #050f20;
+            --navy-900: #0b1d3a;
+            --navy-800: #132d56;
+            --gold-500: #c99a2e;
+            --gold-400: #eab847;
+            --emerald-400: #34d399;
+            --sky-400: #60a5fa;
+            --text-light: #f8fafc;
+            --muted: #94a3b8;
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top right, #16376b 0%, var(--navy-900) 48%, var(--navy-950) 100%);
+            color: var(--text-light);
+            font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+            overflow-x: hidden;
+        }
+        .tv-shell {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 24px 32px;
+            gap: 22px;
+        }
+        .tv-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            flex-wrap: wrap;
+        }
+        .tv-brand { display: flex; align-items: center; gap: 16px; }
+        .tv-logo {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            background: rgba(201, 154, 46, 0.18);
+            border: 1.5px solid rgba(234, 184, 71, 0.55);
+            color: var(--gold-400);
+            display: grid;
+            place-items: center;
+        }
+        .tv-logo svg { width: 30px; height: 30px; }
+        .tv-bank-name { margin: 0; font-size: 1.65rem; font-weight: 800; letter-spacing: -0.01em; }
+        .tv-sub { margin: 2px 0 0; font-size: 0.9rem; color: var(--gold-400); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+        .tv-header-right { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+        .tv-clock { text-align: right; }
+        .tv-time { font-size: 1.65rem; font-weight: 800; font-family: "Cascadia Code", Consolas, monospace; line-height: 1.1; }
+        .tv-date { font-size: 0.85rem; color: var(--muted); }
+        .audio-toggle {
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            cursor: pointer;
+        }
+        .audio-toggle.active {
+            background: rgba(52, 211, 153, 0.18);
+            border-color: var(--emerald-400);
+            color: #a7f3d0;
+        }
+        .tv-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1.25fr 0.95fr;
+            gap: 24px;
+            align-items: stretch;
+        }
+        .now-serving-card {
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 100%);
+            border: 2px solid rgba(234, 184, 71, 0.5);
+            border-radius: 24px;
+            padding: 36px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+            transition: transform 0.3s ease;
+        }
+        .now-serving-card.flash {
+            animation: flashCall 0.9s ease;
+        }
+        .pill-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .now-label {
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            color: var(--gold-400);
+            text-transform: uppercase;
+        }
+        .status-pill {
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            background: rgba(52, 211, 153, 0.18);
+            color: var(--emerald-400);
+            border: 1px solid rgba(52, 211, 153, 0.45);
+        }
+        .status-pill.idle {
+            background: rgba(148, 163, 184, 0.18);
+            color: #cbd5e1;
+            border-color: rgba(148, 163, 184, 0.35);
+        }
+        .huge-token {
+            font-size: clamp(4rem, 9vw, 7.5rem);
+            font-weight: 900;
+            font-family: "Cascadia Code", Consolas, monospace;
+            letter-spacing: 0.04em;
+            line-height: 1;
+            margin: 18px 0;
+            color: #ffffff;
+            text-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+        }
+        .counter-callout {
+            display: inline-flex;
+            align-items: center;
+            gap: 14px;
+            background: var(--gold-500);
+            color: #061021;
+            padding: 14px 26px;
+            border-radius: 14px;
+            font-size: clamp(1.4rem, 2.5vw, 2.2rem);
+            font-weight: 900;
+            width: fit-content;
+        }
+        .service-sub {
+            margin-top: 14px;
+            font-size: 1.2rem;
+            color: #cbd5e1;
+            font-weight: 600;
+        }
+        .side-panels {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .tv-panel {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 20px;
+            padding: 22px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .panel-title {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--sky-400);
+        }
+        .token-list { display: flex; flex-direction: column; gap: 10px; }
+        .token-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: rgba(6, 16, 33, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+        }
+        .token-row-num {
+            font-family: "Cascadia Code", Consolas, monospace;
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #ffffff;
+        }
+        .token-row-meta { font-size: 0.92rem; color: #cbd5e1; }
+        .token-row-counter {
+            font-weight: 800;
+            color: var(--gold-400);
+            font-size: 0.95rem;
+            white-space: nowrap;
+        }
+        .tv-counters-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 12px;
+        }
+        .tv-counter-chip {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .dot-live {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--emerald-400);
+            margin-right: 6px;
+            animation: pulse 1.8s infinite;
+        }
+        @keyframes flashCall {
+            0% { transform: scale(0.98); box-shadow: 0 0 0 0 rgba(234, 184, 71, 0.7); }
+            50% { transform: scale(1.01); box-shadow: 0 0 0 18px rgba(234, 184, 71, 0); }
+            100% { transform: scale(1); }
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+        @media (max-width: 980px) {
+            .tv-grid { grid-template-columns: 1fr; }
+            .tv-shell { padding: 18px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="tv-shell">
+        <header class="tv-header">
+            <div class="tv-brand">
+                <div class="tv-logo" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 21h18"></path>
+                        <path d="M3 10h18"></path>
+                        <path d="M5 6l7-3 7 3"></path>
+                        <path d="M4 10v11"></path>
+                        <path d="M20 10v11"></path>
+                        <path d="M12 14v3"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 id="tvBranchName" class="tv-bank-name">National Trust Bank</h1>
+                    <p class="tv-sub"><span class="dot-live"></span>Live Customer Token Display</p>
+                </div>
+            </div>
+
+            <div class="tv-header-right">
+                <button id="tvAudioBtn" type="button" class="audio-toggle">Enable TV Voice Audio</button>
+                <div class="tv-clock">
+                    <div id="tvTime" class="tv-time">--:--:--</div>
+                    <div id="tvDate" class="tv-date">---</div>
+                </div>
+            </div>
+        </header>
+
+        <main class="tv-grid">
+            <section id="nowServingCard" class="now-serving-card" aria-live="polite">
+                <div class="pill-row">
+                    <span class="now-label">Now Serving</span>
+                    <span id="tvStatusPill" class="status-pill idle">STANDBY</span>
+                </div>
+                <div id="tvNowToken" class="huge-token">---</div>
+                <div>
+                    <div id="tvNowCounter" class="counter-callout">Please Wait</div>
+                    <div id="tvNowService" class="service-sub">Waiting for next token call</div>
+                </div>
+            </section>
+
+            <div class="side-panels">
+                <section class="tv-panel">
+                    <h2 class="panel-title">Next 3 Waiting Tokens</h2>
+                    <div id="tvNextThree" class="token-list"></div>
+                </section>
+
+                <section class="tv-panel">
+                    <h2 class="panel-title">Recently Called Tokens</h2>
+                    <div id="tvRecentCalled" class="token-list"></div>
+                </section>
+            </div>
+        </main>
+
+        <section id="tvCountersStrip" class="tv-counters-strip" aria-label="Counter Statuses"></section>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            let audioEnabled = false;
+            let lastAnnouncedEventId = null;
+            const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('smart_bank_queue') : null;
+
+            function updateClock() {
+                const now = new Date();
+                document.getElementById('tvTime').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                document.getElementById('tvDate').textContent = now.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+            }
+
+            function playChime() {
+                try {
+                    const Ctx = window.AudioContext || window.webkitAudioContext;
+                    if (!Ctx) return;
+                    const ctx = new Ctx();
+                    const notes = [880, 1174.66];
+                    notes.forEach((freq, i) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.value = freq;
+                        const t0 = ctx.currentTime + i * 0.16;
+                        gain.gain.setValueAtTime(0.001, t0);
+                        gain.gain.exponentialRampToValueAtTime(0.22, t0 + 0.03);
+                        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.42);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(t0);
+                        osc.stop(t0 + 0.45);
+                    });
+                } catch {}
+            }
+
+            function speakToken(tokenNumber, counterNumber) {
+                if (!audioEnabled) return;
+                playChime();
+                if (!('speechSynthesis' in window)) return;
+                try {
+                    window.speechSynthesis.cancel();
+                    const spokenToken = String(tokenNumber).replace('-', ' ').split('').join(' ');
+                    const counterText = counterNumber ? `Counter ${counterNumber}` : 'the service desk';
+                    const utter = new SpeechSynthesisUtterance(`Token number ${spokenToken}, please proceed to ${counterText}.`);
+                    utter.lang = 'en-US';
+                    utter.rate = 0.92;
+                    setTimeout(() => window.speechSynthesis.speak(utter), 420);
+                } catch {}
+            }
+
+            function renderDisplay(data, triggerFlash) {
+                document.getElementById('tvBranchName').textContent = data.branchName || 'National Trust Bank';
+                const card = document.getElementById('nowServingCard');
+                const pill = document.getElementById('tvStatusPill');
+
+                if (data.nowServing) {
+                    document.getElementById('tvNowToken').textContent = data.nowServing.token_number;
+                    const cNum = data.nowServing.counter_number;
+                    document.getElementById('tvNowCounter').textContent = cNum ? `Proceed to Counter ${cNum}` : (data.nowServing.counter_name || 'Service Desk');
+                    document.getElementById('tvNowService').textContent = data.nowServing.service_name;
+                    pill.textContent = (data.latestEvent && data.latestEvent.ticket_id === data.nowServing.id && data.latestEvent.event_type === 'RECALLED')
+                        ? 'RECALLED'
+                        : data.nowServing.status.toUpperCase();
+                    pill.classList.remove('idle');
+                } else {
+                    document.getElementById('tvNowToken').textContent = '---';
+                    document.getElementById('tvNowCounter').textContent = 'Please Wait';
+                    document.getElementById('tvNowService').textContent = 'No active token currently called';
+                    pill.textContent = 'STANDBY';
+                    pill.classList.add('idle');
+                }
+
+                if (triggerFlash) {
+                    card.classList.remove('flash');
+                    void card.offsetWidth;
+                    card.classList.add('flash');
+                }
+
+                /* Next 3 Waiting Tokens */
+                const nextBox = document.getElementById('tvNextThree');
+                nextBox.replaceChildren();
+                if (!data.nextThree || data.nextThree.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'token-row';
+                    empty.textContent = 'No customers waiting in queue';
+                    nextBox.appendChild(empty);
+                } else {
+                    data.nextThree.forEach((t, idx) => {
+                        const row = document.createElement('div');
+                        row.className = 'token-row';
+                        const left = document.createElement('div');
+                        const num = document.createElement('span');
+                        num.className = 'token-row-num';
+                        num.textContent = t.token_number;
+                        const srv = document.createElement('div');
+                        srv.className = 'token-row-meta';
+                        srv.textContent = t.service_name;
+                        left.append(num, srv);
+                        const pos = document.createElement('span');
+                        pos.className = 'token-row-counter';
+                        pos.textContent = `Next #${idx + 1}`;
+                        row.append(left, pos);
+                        nextBox.appendChild(row);
+                    });
+                }
+
+                /* Recently Called Tokens */
+                const recBox = document.getElementById('tvRecentCalled');
+                recBox.replaceChildren();
+                if (!data.recentlyCalled || data.recentlyCalled.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'token-row';
+                    empty.textContent = 'No recent token calls yet';
+                    recBox.appendChild(empty);
+                } else {
+                    data.recentlyCalled.slice(0, 4).forEach((ev) => {
+                        const row = document.createElement('div');
+                        row.className = 'token-row';
+                        const left = document.createElement('div');
+                        const num = document.createElement('span');
+                        num.className = 'token-row-num';
+                        num.textContent = ev.token_number;
+                        const srv = document.createElement('div');
+                        srv.className = 'token-row-meta';
+                        srv.textContent = `${ev.service_name} (${ev.event_type})`;
+                        left.append(num, srv);
+                        const cnt = document.createElement('span');
+                        cnt.className = 'token-row-counter';
+                        cnt.textContent = ev.counter_number ? `Counter ${ev.counter_number}` : 'Desk';
+                        row.append(left, cnt);
+                        recBox.appendChild(row);
+                    });
+                }
+
+                /* Counters Strip */
+                const strip = document.getElementById('tvCountersStrip');
+                strip.replaceChildren();
+                (data.counters || []).forEach((c) => {
+                    const chip = document.createElement('div');
+                    chip.className = 'tv-counter-chip';
+                    const left = document.createElement('strong');
+                    left.textContent = `Counter ${c.counter_number}`;
+                    const right = document.createElement('span');
+                    right.style.color = c.current_token ? '#eab847' : '#94a3b8';
+                    right.textContent = c.current_token ? `Serving ${c.current_token}` : c.status;
+                    chip.append(left, right);
+                    strip.appendChild(chip);
+                });
+            }
+
+            async function pollLive() {
+                try {
+                    const res = await fetch('/api/display/live', { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const data = await res.json();
+
+                    let isNewEvent = false;
+                    if (data.latestEvent) {
+                        if (lastAnnouncedEventId !== null && data.latestEvent.id !== lastAnnouncedEventId) {
+                            isNewEvent = true;
+                            speakToken(data.latestEvent.token_number, data.latestEvent.counter_number);
+                        }
+                        lastAnnouncedEventId = data.latestEvent.id;
+                    }
+                    renderDisplay(data, isNewEvent);
+                } catch {}
+            }
+
+            document.getElementById('tvAudioBtn').addEventListener('click', function () {
+                audioEnabled = !audioEnabled;
+                this.classList.toggle('active', audioEnabled);
+                this.textContent = audioEnabled ? 'TV Voice Audio: ON' : 'Enable TV Voice Audio';
+                if (audioEnabled) playChime();
+            });
+
+            if (bc) {
+                bc.onmessage = () => pollLive();
+            }
+
+            updateClock();
+            setInterval(updateClock, 1000);
+            pollLive();
+            setInterval(pollLive, 2000);
+        })();
+    </script>
+</body>
+</html>
